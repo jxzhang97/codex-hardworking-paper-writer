@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hardworking Paper Writer"
+  short_description: "Sentence-by-sentence paper revision that keeps your voice"
+  default_prompt: "Use the hardworking-paper-writer skill to revise my paper sentence by sentence — strip the AI writing tells but keep my voice. Ask me for the file path if I haven't provided one."

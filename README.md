@@ -2,7 +2,7 @@
 
 A **Codex skill** for interactive, sentence-by-sentence academic paper revision — strips AI writing tells while preserving the author's own voice.
 
-> 这是为 **OpenAI Codex** 移植的版本：逐句改论文，去 AI 味、保留作者本人的文风，每一句都由作者拍板。功能与 Claude Code 版（[claude-code-hardworking-paper-writer](https://github.com/jxzhang97/claude-code-hardworking-paper-writer)）对齐。
+> 这是为 **OpenAI Codex** 移植的版本：逐句改论文，去 AI 味、保留作者本人的文风，每一句都由作者拍板。功能与 Claude Code 版（[claude-code-paper-writer](https://github.com/jxzhang97/claude-code-paper-writer)）对齐。
 
 ## 出处与许可
 

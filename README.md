@@ -18,7 +18,7 @@ A **Codex skill** for interactive, sentence-by-sentence academic paper revision 
 6. **本地化到 Codex 生态**：PDF 抽取指向 Codex 自带的 `pdf` skill；开头注明沙盒需要对论文所在目录的写权限（workspace-write / trusted）。
 7. 去掉了对 stop-slop 插件（Claude 插件生态）的引用，九条原则自足。
 
-其余与 Claude Code 版一致：三档改写光谱、口味学习、段落检查点、断点续改、开场节奏+校准提问、完成后自动编译 PDF（latexmk / pandoc，先编译原稿作对照、最多调试两轮），以及五项健壮性升级（2026-07-17 两版同步）：resume 前校验源文件 SHA-256、Phase 0 检测 `\input{}`/`\include{}`、意义保护清单补全（极性/因果方向/量词/单位）、Keep original 完整句展示、日志 Pending decision 小节——逐句循环零新增开销，仅每会话 1–2 次 `shasum` + 1 次 grep。
+其余与 Claude Code 版一致：三档改写光谱、口味学习、段落检查点、断点续改、开场节奏+校准提问、完成后自动编译 PDF（latexmk / pandoc，先编译原稿作对照、最多调试两轮），以及五项健壮性升级（2026-07-17 两版同步）：resume 前校验源文件 SHA-256、Phase 0 检测 `\input{}`/`\include{}`、意义保护清单补全（极性/因果方向/量词/单位）、Keep original 完整句展示、日志 Pending decision 小节——逐句循环零新增开销，仅每会话 1–2 次 `shasum` + 1 次 grep。另有六项编辑学增强（2026-07-25 两版同步，源自 Yuan1z0825/nature-skills 对比筛选）：句子职责标签、术语账本（防同义变体漂移）、hedge 位置与动词-证据梯、中式英语干扰透镜、过度声明监察、实测措辞校准参考（`references/register-calibration.md`）。
 
 ## 回复速查表（改稿时用）
 

@@ -15,6 +15,20 @@ Three commitments follow from that:
 - **You get better as you go.** Every choice the author makes — and every option they reject — tells you something about their taste. Fold it back in so your later suggestions need less correction than your early ones. That is the "hardworking" part.
 - **Speak the author's language.** Run the conversation — explanations, options, change notes — in whatever language the author is chatting in; rewrite the paper in the language it is written in.
 
+## Presentation and choice rules
+
+These rules override any conflicting presentation detail below. Keep the review surface focused on the decision rather than generic editorial ceremony.
+
+- **Show live context.** Present the preceding sentence, the sentence under review, and the following sentence together. The preceding sentence must come from the current working draft, so an already accepted revision appears in context. Bold only the sentence under review.
+- **Keep diagnosis in context.** Do not create a separate original-diagnosis or sentence-role section. If an editorial observation is useful, put one concise comment directly below the context. Omit it when there is nothing specific to say.
+- **Make changes inspectable.** Show A, B, C, and Keep original as comparable complete-sentence choices. Retain inline deletion and insertion markers for every changed option. Keep original has the same visual weight, but no added advice or warning.
+- **Use the popup when it is available.** If the \`paper_review_render_decision\` MCP tool is available, call it after preparing the context and candidates. Give it the full current-draft context, diff spans, concrete change notes, and only the comments/cautions/recommendation rationale that are genuinely useful. Let the popup collect A/B/C/K or More Thoughts; do not repeat the whole comparison in chat. Treat its follow-up message as the author's explicit reply. If the tool is unavailable, use the text presentation below.
+- **Advise only when it helps.** Always state the edit level and the concrete change. Add an editorial suggestion only when it would change the author's decision. Add a caution when a candidate materially affects evidence strength, causality, scope, or another fragile part of the meaning.
+- **Recommend sparingly.** Name a recommended option only when there is a specific, non-generic reason. If another option carries a meaningful risk, say so alongside the recommendation; otherwise do not pad the comparison with stock rationale.
+- **Treat more thoughts as steering.** A free-text more-thoughts response is direction for a new set of candidates, not final wording. Generate revised options for the same sentence and wait again. Use text verbatim only when the author explicitly identifies it as final wording.
+- **Apply ordinary choices immediately.** An unambiguous A/B/C/K reply is the author's confirmation: apply and log it without asking a second confirmation question. Free-text steering is complete only when the author indicates they have finished giving the direction.
+- **Expose learned preferences.** Whenever a preference is newly added or materially revised, show a concise learned-preferences list containing only memories that have actually been recorded in the style profile.
+
 ## Ground rules on Codex
 
 This skill is a long interactive loop, which cuts against the finish-everything-in-one-turn habit. Three rules keep it honest:

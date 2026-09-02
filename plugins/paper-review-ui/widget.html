@@ -139,10 +139,16 @@
       }
 
       async function callTool(name, args) {
+        // Widget bridge arguments must be JSON values. In particular, do not
+        // pass optional fields with an explicit `undefined` value: Codex
+        // rejects those before the MCP tool receives the call.
+        const serializableArgs = Object.fromEntries(
+          Object.entries(args).filter(([, value]) => value !== undefined)
+        );
         if (window.openai && typeof window.openai.callTool === "function") {
-          return window.openai.callTool(name, args);
+          return window.openai.callTool(name, serializableArgs);
         }
-        return request("tools/call", { name, arguments: args });
+        return request("tools/call", { name, arguments: serializableArgs });
       }
 
       async function sendFollowUp(prompt) {
@@ -386,11 +392,12 @@
         app.querySelectorAll("button").forEach((button) => { button.disabled = true; });
         showStatus(ui.choosing);
         try {
-          const result = await callTool("paper_review_record_choice", {
+          const recordChoiceArgs = {
             decisionId: decision.decisionId,
             choice,
-            thoughts: choice === "MORE" ? text : undefined,
-          });
+          };
+          if (choice === "MORE") recordChoiceArgs.thoughts = text;
+          const result = await callTool("paper_review_record_choice", recordChoiceArgs);
           const snapshot = result && result.structuredContent ? result.structuredContent : result;
           if (snapshot && snapshot.payload) decision = snapshot;
           continuationPrompt = buildContinuationPrompt(choice, text);

@@ -31,8 +31,7 @@ type Choice = 'A' | 'B' | 'C' | 'K' | 'MORE';
 type Language = 'en' | 'zh';
 type DiffPart = { kind: 'keep' | 'add' | 'remove'; text: string };
 type LocalizedText = Record<Language, string>;
-
-const options: Array<{
+type RevisionOption = {
   key: Exclude<Choice, 'K' | 'MORE'>;
   label: LocalizedText;
   level: LocalizedText;
@@ -41,7 +40,23 @@ const options: Array<{
   alert?: LocalizedText;
   parts: DiffPart[];
   tone: LocalizedText;
-}> = [
+};
+type Recommendation = {
+  option: Exclude<Choice, 'MORE'>;
+  label: LocalizedText;
+  reasons: Record<Language, string[]>;
+  alternatives: Array<{ option: Exclude<Choice, 'MORE'>; note: LocalizedText }>;
+};
+type ReviewSentence = {
+  sentenceId: string;
+  chapter: LocalizedText;
+  context: { previous: string; current: string; next: string };
+  editorialComment?: LocalizedText;
+  options: RevisionOption[];
+  recommendation: Recommendation | null;
+};
+
+const firstSentenceOptions: RevisionOption[] = [
   {
     key: 'A',
     label: { zh: '简洁', en: 'Direct' },
@@ -121,12 +136,7 @@ const preferenceMemories = [
   },
 ];
 
-const recommendation: {
-  option: string;
-  label: LocalizedText;
-  reasons: Record<Language, string[]>;
-  alternatives: Array<{ option: string; note: LocalizedText }>;
-} | null = {
+const firstRecommendation: Recommendation = {
   option: 'B',
   label: { zh: '平衡', en: 'Balanced' },
   reasons: {
@@ -161,7 +171,7 @@ const recommendation: {
 
 // Context is read from the current working draft, not the untouched original.
 // Therefore, a previously accepted revision appears here as its updated text.
-const sentenceContext = {
+const firstSentenceContext = {
   previous:
     'Existing approaches often require carefully tuned priors, limiting their transferability to new acquisition settings.',
   current:
@@ -169,6 +179,136 @@ const sentenceContext = {
   next:
     'This generality is particularly useful when only limited task-specific calibration data are available.',
 };
+
+const reviewSentences: ReviewSentence[] = [
+  {
+    sentenceId: '12',
+    chapter: { zh: '引言 · 第 3 段', en: 'Introduction · Paragraph 3' },
+    context: firstSentenceContext,
+    editorialComment: {
+      zh: '“Moreover” 缺少真实逻辑关系；“demonstrate” 的证据强度偏高，建议在候选版本中调整。',
+      en: '“Moreover” does not express a real logical link, and “demonstrate” overstates the evidence; the candidates address both points.',
+    },
+    options: firstSentenceOptions,
+    recommendation: firstRecommendation,
+  },
+  {
+    sentenceId: '13',
+    chapter: { zh: '引言 · 第 3 段', en: 'Introduction · Paragraph 3' },
+    context: {
+      previous: firstSentenceContext.current,
+      current: firstSentenceContext.next,
+      next: 'We therefore evaluate the method under acquisition shifts not represented during training.',
+    },
+    editorialComment: {
+      zh: '这一句可以更紧凑地把“泛化性”与有限校准数据的实际意义连起来。',
+      en: 'This sentence can connect broad applicability to limited calibration data more compactly.',
+    },
+    options: [
+      {
+        key: 'A',
+        label: { zh: '简洁', en: 'Direct' },
+        level: { zh: '轻度修改', en: 'Light edit' },
+        note: { zh: '删去抽象名词，让条件更直接。', en: 'Removes an abstract noun and states the condition more directly.' },
+        parts: [
+          { kind: 'remove', text: 'This generality is particularly useful when only ' },
+          { kind: 'add', text: 'This is particularly useful when ' },
+          { kind: 'keep', text: 'limited task-specific calibration data are available.' },
+        ],
+        tone: { zh: '最直接', en: 'Most direct' },
+      },
+      {
+        key: 'B',
+        label: { zh: '平衡', en: 'Balanced' },
+        level: { zh: '中度修改', en: 'Medium edit' },
+        note: { zh: '明确指代方法的适用范围，同时保留审慎语气。', en: 'Makes the method’s scope explicit while retaining a measured tone.' },
+        comment: { zh: '建议优先考虑：它避免了 “generality” 的空泛指代。', en: 'Worth considering first: it avoids the vague reference created by “generality”.' },
+        parts: [
+          { kind: 'remove', text: 'This generality is particularly useful when only ' },
+          { kind: 'add', text: 'This broad applicability is particularly useful when ' },
+          { kind: 'keep', text: 'limited task-specific calibration data are available.' },
+        ],
+        tone: { zh: '推荐', en: 'Recommended' },
+      },
+      {
+        key: 'C',
+        label: { zh: '审慎', en: 'Cautious' },
+        level: { zh: '深度改写', en: 'Deep rewrite' },
+        note: { zh: '将结论改为可能性表述。', en: 'Recasts the claim as a possibility.' },
+        alert: { zh: '“may be useful” 会降低结论力度；仅在结果并未直接支持该实际用途时考虑。', en: '“May be useful” weakens the conclusion; use it only if the results do not directly support this practical implication.' },
+        parts: [
+          { kind: 'remove', text: 'This generality is particularly useful when only limited task-specific calibration data are available.' },
+          { kind: 'add', text: 'This broad applicability may be useful when task-specific calibration data are limited.' },
+        ],
+        tone: { zh: '最审慎', en: 'Most cautious' },
+      },
+    ],
+    recommendation: {
+      option: 'B',
+      label: { zh: '平衡', en: 'Balanced' },
+      reasons: {
+        zh: ['“broad applicability” 的指代更明确，能承接前句的跨数据集结果。'],
+        en: ['“Broad applicability” is more explicit and connects naturally to the preceding cross-dataset result.'],
+      },
+      alternatives: [
+        { option: 'C', note: { zh: '会减弱实际意义的结论力度。', en: 'It weakens the practical-implication claim.' } },
+      ],
+    },
+  },
+  {
+    sentenceId: '14',
+    chapter: { zh: '引言 · 第 3 段', en: 'Introduction · Paragraph 3' },
+    context: {
+      previous: firstSentenceContext.next,
+      current: 'We therefore evaluate the method under acquisition shifts not represented during training.',
+      next: 'The resulting protocol isolates robustness from gains attributable solely to in-distribution tuning.',
+    },
+    options: [
+      {
+        key: 'A',
+        label: { zh: '简洁', en: 'Direct' },
+        level: { zh: '轻度修改', en: 'Light edit' },
+        note: { zh: '删除冗余动词短语。', en: 'Removes a redundant verb phrase.' },
+        parts: [
+          { kind: 'remove', text: 'We therefore evaluate the method under acquisition shifts not ' },
+          { kind: 'add', text: 'We evaluate the method under acquisition shifts absent ' },
+          { kind: 'keep', text: 'from training.' },
+        ],
+        tone: { zh: '最直接', en: 'Most direct' },
+      },
+      {
+        key: 'B',
+        label: { zh: '平衡', en: 'Balanced' },
+        level: { zh: '中度修改', en: 'Medium edit' },
+        note: { zh: '保留评估逻辑，语序更顺畅。', en: 'Retains the evaluation logic with a smoother sentence order.' },
+        parts: [
+          { kind: 'remove', text: 'We therefore evaluate the method under acquisition shifts not represented during training.' },
+          { kind: 'add', text: 'We therefore evaluate the method under acquisition shifts that were absent from the training data.' },
+        ],
+        tone: { zh: '最平衡', en: 'Most balanced' },
+      },
+      {
+        key: 'C',
+        label: { zh: '审慎', en: 'Cautious' },
+        level: { zh: '深度改写', en: 'Deep rewrite' },
+        note: { zh: '改为描述测试条件的短句。', en: 'Recasts the statement as a description of the test condition.' },
+        parts: [
+          { kind: 'remove', text: 'We therefore evaluate the method under acquisition shifts not represented during training.' },
+          { kind: 'add', text: 'Our evaluation includes acquisition shifts absent from the training data.' },
+        ],
+        tone: { zh: '最审慎', en: 'Most cautious' },
+      },
+    ],
+    recommendation: null,
+  },
+];
+
+function finalText(parts: DiffPart[]) {
+  return parts
+    .filter((part) => part.kind !== 'remove')
+    .map((part) => part.text)
+    .join('');
+}
 
 const uiCopy = {
   zh: {
@@ -185,8 +325,8 @@ const uiCopy = {
     sentenceActions: '更多句子操作',
     waitingDecision: '有一句正等待你的决定',
     openOptions: '打开选项',
-    accepted: '已接受 8 句',
-    revised: '已修改 4 句',
+    accepted: (count: number) => `已接受 ${count} 句`,
+    revised: (count: number) => `已修改 ${count} 句`,
     preferenceProfile: '你的偏好档案',
     learning: '持续更新',
     profileDescription: '只展示已经从你的明确选择中写入的记忆。',
@@ -195,7 +335,7 @@ const uiCopy = {
     keptOriginal: '已保留原句。',
     regenerateCandidates: '将根据你的想法重新生成候选。',
     appliedRewrite: (label: string) => `已选用“${label}”改写。`,
-    sentenceCounter: '第 12 句 / 共 86 句',
+    sentenceCounter: (current: string, total: number) => `第 ${current} 句 / 共 ${total} 句`,
     contextAndOriginal: '上下文与原句',
     contextRange: '第 11–13 句',
     previousSentence: '上一句',
@@ -234,8 +374,8 @@ const uiCopy = {
     sentenceActions: 'More sentence actions',
     waitingDecision: 'One sentence is waiting for your decision',
     openOptions: 'Open choices',
-    accepted: '8 accepted',
-    revised: '4 revised',
+    accepted: (count: number) => `${count} accepted`,
+    revised: (count: number) => `${count} revised`,
     preferenceProfile: 'Your preference profile',
     learning: 'Learning',
     profileDescription: 'Only memories inferred from your explicit choices are shown here.',
@@ -244,7 +384,7 @@ const uiCopy = {
     keptOriginal: 'The original sentence was kept.',
     regenerateCandidates: 'New candidates will be generated from your guidance.',
     appliedRewrite: (label: string) => `Applied the “${label}” rewrite.`,
-    sentenceCounter: 'Sentence 12 of 86',
+    sentenceCounter: (current: string, total: number) => `Sentence ${current} of ${total}`,
     contextAndOriginal: 'Context and original',
     contextRange: 'Sentences 11–13',
     previousSentence: 'Previous',
@@ -276,11 +416,13 @@ function OptionCard({
   selected,
   onSelect,
   language,
+  recommended,
 }: {
-  option: (typeof options)[number];
+  option: RevisionOption;
   selected: Choice | null;
   onSelect: (key: Choice) => void;
   language: Language;
+  recommended: boolean;
 }) {
   const isSelected = selected === option.key;
   const t = uiCopy[language];
@@ -309,7 +451,7 @@ function OptionCard({
           <span>
             <span className="font-semibold text-[#2b302d]">
               {option.label[language]}
-              {recommendation?.option === option.key && t.recommended}
+              {recommended && t.recommended}
             </span>
             <span className="ml-2 text-[11px] font-medium text-[#7d786e]">{option.level[language]}</span>
           </span>
@@ -373,10 +515,14 @@ function KeepOriginalCard({
   selected,
   onSelect,
   language,
+  current,
+  recommended,
 }: {
   selected: Choice | null;
   onSelect: (key: Choice) => void;
   language: Language;
+  current: string;
+  recommended: boolean;
 }) {
   const isSelected = selected === 'K';
   const t = uiCopy[language];
@@ -402,13 +548,13 @@ function KeepOriginalCard({
       </span>
       <span className="min-w-0 flex-1 break-words">
         <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <span className="font-semibold text-[#2b302d]">{t.keepOriginal}</span>
+          <span className="font-semibold text-[#2b302d]">{t.keepOriginal}{recommended && t.recommended}</span>
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${isSelected ? 'bg-[#d6e7e2] text-[#195459]' : 'bg-[#efede6] text-[#757169]'}`}>
             {t.noChanges}
           </span>
         </span>
         <span className="mt-1.5 block font-serif text-[15px] leading-7 text-[#343833]">
-          {sentenceContext.current}
+          {current}
         </span>
       </span>
     </Button>
@@ -421,22 +567,46 @@ export default function Home() {
   const [ideaText, setIdeaText] = useState('');
   const [saved, setSaved] = useState(false);
   const [language, setLanguage] = useState<Language>('en');
+  const [sentenceIndex, setSentenceIndex] = useState(0);
+  const [workingSentences, setWorkingSentences] = useState(() => reviewSentences.map((sentence) => sentence.context.current));
+  const [acceptedCount, setAcceptedCount] = useState(8);
+  const [revisedCount, setRevisedCount] = useState(4);
+  const [lastSelection, setLastSelection] = useState<{ choice: Exclude<Choice, 'MORE'>; label?: LocalizedText } | null>(null);
   const t = uiCopy[language];
+  const activeSentence = reviewSentences[sentenceIndex];
+  const activeRecommendation = activeSentence.recommendation;
+  const activeContext = {
+    previous: sentenceIndex === 0 ? activeSentence.context.previous : workingSentences[sentenceIndex - 1],
+    current: workingSentences[sentenceIndex],
+    next: sentenceIndex === reviewSentences.length - 1 ? activeSentence.context.next : workingSentences[sentenceIndex + 1],
+  };
 
   useEffect(() => {
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
   }, [language]);
 
   function applySelection(choice: Exclude<Choice, 'MORE'>) {
-    setSelected(choice);
+    const chosenOption = choice === 'K' ? undefined : activeSentence.options.find((option) => option.key === choice);
+    const appliedText = choice === 'K' ? activeContext.current : finalText(chosenOption!.parts);
+    setWorkingSentences((current) => current.map((sentence, index) => (index === sentenceIndex ? appliedText : sentence)));
+    setLastSelection({ choice, label: chosenOption?.label });
+    setAcceptedCount((count) => count + 1);
+    if (choice !== 'K') setRevisedCount((count) => count + 1);
     setSaved(true);
+    setSelected(null);
+    setIdeaText('');
+
+    if (sentenceIndex < reviewSentences.length - 1) {
+      setSentenceIndex((index) => index + 1);
+      setReviewOpen(true);
+      return;
+    }
+
     setReviewOpen(false);
   }
 
   function openReview() {
-    setSaved(false);
     setSelected(null);
-    setIdeaText('');
     setReviewOpen(true);
   }
 
@@ -461,9 +631,7 @@ export default function Home() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [reviewOpen]);
-
-  const selectedOption = options.find((option) => option.key === selected);
+  }, [reviewOpen, sentenceIndex]);
 
   function confirmSelection() {
     if (selected !== 'MORE' || !ideaText.trim()) return;
@@ -572,7 +740,7 @@ export default function Home() {
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-xs font-medium text-[#6d817b]">
                 <BookOpen className="size-3.5" />
-                {t.chapter}
+                {activeSentence.chapter[language]}
               </div>
               <button type="button" className="text-[#8a867d] hover:text-[#3d4d49]" aria-label={t.sentenceActions}>
                 <MoreHorizontal className="size-5" />
@@ -584,11 +752,18 @@ export default function Home() {
             <p className="mt-6 font-serif text-[17px] leading-8 text-[#4a4d48]">
               Recovering high-fidelity signals from partially observed data remains a central challenge in computational imaging. Existing approaches often require carefully tuned priors, which limits their transferability to new acquisition settings.
             </p>
-            <p className="mt-5 rounded-xl border-l-4 border-[#2f7470] bg-[#f1f7f4] px-5 py-4 font-serif text-[17px] leading-8 text-[#283a37] shadow-[inset_0_0_0_1px_rgba(47,116,112,0.08)]">
-              Moreover, our results demonstrate that the proposed method consistently improves reconstruction quality across all of the datasets that we evaluated.
-            </p>
+            {workingSentences.map((sentence, index) => (
+              <p
+                key={`${index}-${sentence}`}
+                className={index === sentenceIndex
+                  ? 'mt-5 rounded-xl border-l-4 border-[#2f7470] bg-[#f1f7f4] px-5 py-4 font-serif text-[17px] leading-8 text-[#283a37] shadow-[inset_0_0_0_1px_rgba(47,116,112,0.08)]'
+                  : 'mt-5 font-serif text-[17px] leading-8 text-[#4a4d48]'}
+              >
+                {sentence}
+              </p>
+            ))}
             <p className="mt-5 font-serif text-[17px] leading-8 text-[#4a4d48]">
-              This generality is particularly useful when only limited task-specific calibration data are available.
+              The resulting protocol isolates robustness from gains attributable solely to in-distribution tuning.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-[#e9e5dc] pt-5">
@@ -613,12 +788,12 @@ export default function Home() {
           <section className="rounded-2xl border border-[#ded9cf] bg-[#faf8f3] p-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-[#414741]">{t.revisionProgress}</p>
-              <span className="text-xs tabular-nums text-[#6e796f]">12 / 86</span>
+              <span className="text-xs tabular-nums text-[#6e796f]">{activeSentence.sentenceId} / 86</span>
             </div>
-            <Progress value={14} className="mt-4 gap-0 [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:bg-[#e7e4dc] [&_[data-slot=progress-indicator]]:bg-[#39766d]" />
+            <Progress value={(Number(activeSentence.sentenceId) / 86) * 100} className="mt-4 gap-0 [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:bg-[#e7e4dc] [&_[data-slot=progress-indicator]]:bg-[#39766d]" />
             <div className="mt-3 flex justify-between text-[11px] text-[#8a857c]">
-              <span>{t.accepted}</span>
-              <span>{t.revised}</span>
+              <span>{t.accepted(acceptedCount)}</span>
+              <span>{t.revised(revisedCount)}</span>
             </div>
           </section>
 
@@ -645,11 +820,11 @@ export default function Home() {
                 {selected === 'MORE' ? t.ideaRecorded : t.revisionRecorded}
               </div>
               <p className="mt-1.5 text-xs leading-5 text-[#4c7168]">
-                {selected === 'K'
+                {selected === 'MORE'
+                  ? t.regenerateCandidates
+                  : lastSelection?.choice === 'K'
                   ? t.keptOriginal
-                  : selected === 'MORE'
-                    ? t.regenerateCandidates
-                    : t.appliedRewrite(selectedOption?.label[language] ?? '')}
+                  : t.appliedRewrite(lastSelection?.label?.[language] ?? '')}
               </p>
             </section>
           )}
@@ -664,9 +839,9 @@ export default function Home() {
           <DialogHeader className="border-b border-[#e5e0d6] px-5 py-4 sm:px-7">
             <div className="flex items-center justify-between gap-4">
               <span className="rounded-full bg-[#e3eeea] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.11em] text-[#27615e]">
-                {t.sentenceCounter}
+                {t.sentenceCounter(activeSentence.sentenceId, 86)}
               </span>
-              <span className="text-xs text-[#8a867c]">{t.chapter}</span>
+              <span className="text-xs text-[#8a867c]">{activeSentence.chapter[language]}</span>
             </div>
           </DialogHeader>
 
@@ -677,14 +852,16 @@ export default function Home() {
                 <span>{t.contextRange}</span>
               </div>
               <div className="space-y-2 font-serif text-[15px] leading-7 text-[#54564f]">
-                <p><span className="mr-2 font-sans text-[10px] font-semibold tracking-[0.08em] text-[#908a7f]">{t.previousSentence}</span>{sentenceContext.previous}</p>
-                <p className="font-bold text-[#2f3430]"><span className="mr-2 font-sans text-[10px] font-semibold tracking-[0.08em] text-[#46635c]">{t.currentSentence}</span>{sentenceContext.current}</p>
-                <p><span className="mr-2 font-sans text-[10px] font-semibold tracking-[0.08em] text-[#908a7f]">{t.nextSentence}</span>{sentenceContext.next}</p>
+                <p><span className="mr-2 font-sans text-[10px] font-semibold tracking-[0.08em] text-[#908a7f]">{t.previousSentence}</span>{activeContext.previous}</p>
+                <p className="font-bold text-[#2f3430]"><span className="mr-2 font-sans text-[10px] font-semibold tracking-[0.08em] text-[#46635c]">{t.currentSentence}</span>{activeContext.current}</p>
+                <p><span className="mr-2 font-sans text-[10px] font-semibold tracking-[0.08em] text-[#908a7f]">{t.nextSentence}</span>{activeContext.next}</p>
               </div>
-              <div className="mt-3 flex gap-2 border-t border-[#e1ddd3] pt-3 text-xs leading-5 text-[#59665f]">
-                <MessageSquareText className="mt-0.5 size-3.5 shrink-0 text-[#42736b]" />
-                <p><strong className="font-semibold text-[#365f58]">{t.editingComment}</strong>{t.commentText}</p>
-              </div>
+              {activeSentence.editorialComment && (
+                <div className="mt-3 flex gap-2 border-t border-[#e1ddd3] pt-3 text-xs leading-5 text-[#59665f]">
+                  <MessageSquareText className="mt-0.5 size-3.5 shrink-0 text-[#42736b]" />
+                  <p><strong className="font-semibold text-[#365f58]">{t.editingComment}</strong>{activeSentence.editorialComment[language]}</p>
+                </div>
+              )}
             </div>
 
             <div className="mt-5 flex items-center justify-between gap-3">
@@ -695,27 +872,27 @@ export default function Home() {
               </div>
             </div>
             <div className="mt-3 space-y-2.5">
-              {options.map((option) => (
-                <OptionCard key={option.key} option={option} selected={selected} onSelect={applySelection} language={language} />
+              {activeSentence.options.map((option) => (
+                <OptionCard key={option.key} option={option} selected={selected} onSelect={applySelection} language={language} recommended={activeRecommendation?.option === option.key} />
               ))}
-              <KeepOriginalCard selected={selected} onSelect={applySelection} language={language} />
+              <KeepOriginalCard selected={selected} onSelect={applySelection} language={language} current={activeContext.current} recommended={activeRecommendation?.option === 'K'} />
             </div>
 
-            {recommendation && (
+            {activeRecommendation && (
               <section className="mt-2.5 rounded-xl border border-[#e4d4ab] bg-[#fff9e9] p-4" aria-label={t.recommendationReasons}>
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#75551d]">
                   <Lightbulb className="size-4" />
-                  {t.recommendationTitle} {recommendation.option} · {recommendation.label[language]}
+                  {t.recommendationTitle} {activeRecommendation.option} · {activeRecommendation.label[language]}
                 </div>
                 <div className="mt-2 text-xs font-semibold text-[#75551d]">{t.recommendationReasons}</div>
                 <ul className="mt-1 space-y-1.5 text-xs leading-5 text-[#725f39]">
-                  {recommendation.reasons[language].map((reason) => <li key={reason}>• {reason}</li>)}
+                  {activeRecommendation.reasons[language].map((reason) => <li key={reason}>• {reason}</li>)}
                 </ul>
-                {recommendation.alternatives.length > 0 && (
+                {activeRecommendation.alternatives.length > 0 && (
                   <div className="mt-3 border-t border-[#ebdfc1] pt-3">
                     <p className="text-xs font-semibold text-[#75551d]">{t.alternativeCautions}</p>
                     <ul className="mt-1 space-y-1.5 text-xs leading-5 text-[#725f39]">
-                      {recommendation.alternatives.map((alternative) => (
+                      {activeRecommendation.alternatives.map((alternative) => (
                         <li key={alternative.option}>• {alternative.option}: {alternative.note[language]}</li>
                       ))}
                     </ul>

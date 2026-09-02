@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper revision choice</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #213833;
+        background: #f9faf7;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f9faf7; }
+      button, textarea { font: inherit; }
+      button { cursor: pointer; }
+      .shell { max-width: 820px; margin: 0 auto; padding: 18px; overflow-wrap: anywhere; }
+      .header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+      .eyebrow { color: #6e827b; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+      h1 { font-size: 21px; line-height: 1.3; margin: 3px 0 0; color: #183f38; }
+      .progress { border-radius: 999px; padding: 6px 10px; background: #e8f3ef; color: #16685a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+      .context, .recommendation, .more, .status { border: 1px solid #d6e1dc; border-radius: 14px; background: #fff; }
+      .context { padding: 14px; margin-bottom: 14px; }
+      .context p { margin: 8px 0; font-size: 14px; line-height: 1.6; color: #41534f; }
+      .context .current { color: #213833; }
+      .note { margin: 10px 0 0; padding: 9px 10px; border-left: 3px solid #e8a946; background: #fff8e8; border-radius: 6px; color: #78521a; font-size: 13px; line-height: 1.55; }
+      .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .card { min-width: 0; text-align: left; padding: 13px; border: 1px solid #d0ddd7; border-radius: 14px; background: #fff; color: inherit; transition: border-color .14s, box-shadow .14s, transform .14s; }
+      .card:hover, .card:focus-visible { border-color: #17836f; box-shadow: 0 5px 16px rgba(21, 91, 77, .12); outline: none; transform: translateY(-1px); }
+      .card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+      .letter { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; border-radius: 50%; background: #e6f3ef; color: #116959; font-weight: 800; font-size: 13px; }
+      .choice-title { font-weight: 750; font-size: 14px; }
+      .recommended { margin-left: auto; color: #9a5a00; background: #fff1cf; border-radius: 999px; padding: 3px 7px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+      .diff { color: #31443f; font-size: 14px; line-height: 1.65; }
+      ins { color: #076854; background: #daf2e8; text-decoration: none; border-radius: 3px; padding: 0 1px; }
+      del { color: #9d4d43; background: #f9e1dc; text-decoration-thickness: 1px; border-radius: 3px; padding: 0 1px; }
+      .change-note, .option-comment, .alert { margin-top: 9px; font-size: 12px; line-height: 1.5; }
+      .change-note { color: #5b6e69; }
+      .option-comment { color: #295e52; }
+      .alert { color: #88511c; background: #fff7df; padding: 7px 8px; border-radius: 7px; }
+      .recommendation { padding: 13px; margin-bottom: 14px; background: #fffcf4; border-color: #eadcbd; }
+      .recommendation-title { color: #735112; font-weight: 800; font-size: 14px; }
+      .recommendation p { margin: 8px 0 0; color: #765f36; font-size: 13px; line-height: 1.55; }
+      .recommendation ul { margin: 8px 0 0; padding-left: 18px; color: #765f36; font-size: 13px; line-height: 1.55; }
+      .more { padding: 13px; margin-bottom: 14px; }
+      .more-head { display: flex; gap: 8px; align-items: baseline; }
+      .more-title { color: #27423b; font-weight: 800; }
+      .more-help { color: #6c7c77; font-size: 12px; }
+      textarea { width: 100%; min-height: 88px; resize: vertical; margin-top: 10px; padding: 10px; border: 1px solid #cbd8d2; border-radius: 9px; color: #263a35; background: #fcfdfb; line-height: 1.5; }
+      textarea:focus { outline: 2px solid #addacb; outline-offset: 1px; border-color: #1b8c75; }
+      .confirm { width: 100%; margin-top: 10px; padding: 10px 12px; border: 0; border-radius: 9px; background: #16745f; color: #fff; font-weight: 750; }
+      .confirm:disabled { cursor: not-allowed; opacity: .46; }
+      .recovery { margin-top: 10px; padding: 10px; border: 1px solid #eadcbd; border-radius: 9px; background: #fffaf0; color: #765f36; font-size: 12px; line-height: 1.5; }
+      .recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+      .recovery button { padding: 7px 9px; border: 1px solid #d5a858; border-radius: 7px; background: #fff; color: #765f36; font-size: 12px; font-weight: 700; }
+      .status { padding: 12px 13px; color: #176353; font-size: 13px; line-height: 1.5; }
+      .hidden { display: none !important; }
+      @media (max-width: 620px) {
+        .shell { padding: 12px; }
+        .choices { grid-template-columns: 1fr; }
+        h1 { font-size: 19px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app" class="shell">
+      <div class="status">正在准备修订选项…</div>
+    </main>
+    <script>
+      const TEMPLATE_URI = "ui://paper-review/decision.html";
+      const app = document.getElementById("app");
+      const pendingRequests = new Map();
+      let nextRequestId = 1;
+      let decision = null;
+      let submitting = false;
+      let currentDecisionId = null;
+      let recoveryTimer = null;
+      let continuationPrompt = "";
+      const HANDOFF_GRACE_MS = 12000;
+
+      const copy = {
+        zh: {
+          title: "逐句修订",
+          context: "上下文与原句",
+          previous: "上句",
+          next: "下句",
+          keep: "保留原句",
+          recommendation: "推荐选择",
+          more: "更多想法",
+          moreHelp: "补充方向后，系统会据此重新生成候选表达",
+          morePlaceholder: "例如：更短一点；保留 all；不要弱化结论…",
+          confirm: "确认选择",
+          choosing: "正在记录…",
+          selected: "选择已记录，正在唤醒 Codex 继续修订…",
+          handoffSlow: "选择已经记录，但尚未收到下一句。你可以再次提交续写请求，或复制指令后粘贴到聊天中。",
+          retry: "再次提交续写请求",
+          copy: "复制续写指令",
+          copied: "续写指令已复制；若仍未自动继续，请将其粘贴到聊天中发送。",
+          copyFailed: "无法自动复制。请在聊天中说明已选择的选项。",
+          chosenPrefix: "我选择",
+          morePrefix: "更多想法（已写完）：",
+          loading: "正在准备修订选项…",
+        },
+        en: {
+          title: "Sentence revision",
+          context: "Context and original sentence",
+          previous: "Previous",
+          next: "Next",
+          keep: "Keep original",
+          recommendation: "Recommended choice",
+          more: "More thoughts",
+          moreHelp: "Add direction and the system will regenerate the candidates.",
+          morePlaceholder: "For example: make it shorter; retain all; do not soften the claim…",
+          confirm: "Confirm selection",
+          choosing: "Recording…",
+          selected: "Your choice is recorded. Waking Codex to continue the revision…",
+          handoffSlow: "Your choice is recorded, but the next sentence has not appeared. Resend the continuation request, or copy it and paste it into chat.",
+          retry: "Resend continuation request",
+          copy: "Copy continuation prompt",
+          copied: "The continuation prompt is copied. If the next sentence still does not appear, paste it into chat.",
+          copyFailed: "The prompt could not be copied. Tell Codex which option you selected in chat.",
+          chosenPrefix: "I choose",
+          morePrefix: "More thoughts (finished):",
+          loading: "Preparing revision choices…",
+        },
+      };
+
+      function language() {
+        return decision && decision.payload && decision.payload.language === "en" ? "en" : "zh";
+      }
+
+      function request(method, params) {
+        const id = nextRequestId++;
+        window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+        return new Promise((resolve, reject) => {
+          pendingRequests.set(id, { resolve, reject });
+        });
+      }
+
+      async function callTool(name, args) {
+        if (window.openai && typeof window.openai.callTool === "function") {
+          return window.openai.callTool(name, args);
+        }
+        return request("tools/call", { name, arguments: args });
+      }
+
+      async function sendFollowUp(prompt) {
+        if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+          // Match the documented Codex widget API exactly. Unsupported UI-only
+          // properties can cause a host to drop the handoff without an error.
+          const result = await window.openai.sendFollowUpMessage({ prompt });
+          if (result && (result.ok === false || result.success === false || result.error)) {
+            throw new Error(typeof result.error === "string" ? result.error : "Codex did not accept the continuation request.");
+          }
+          return result;
+        }
+        const result = await request("ui/message", {
+          content: [{ type: "text", text: prompt }],
+        });
+        if (result && (result.ok === false || result.success === false || result.error)) {
+          throw new Error(typeof result.error === "string" ? result.error : "Codex did not accept the continuation request.");
+        }
+        return result;
+      }
+
+      function clearRecovery() {
+        if (recoveryTimer) clearTimeout(recoveryTimer);
+        recoveryTimer = null;
+        continuationPrompt = "";
+        const recovery = document.getElementById("recovery");
+        if (recovery) recovery.remove();
+      }
+
+      async function copyContinuationPrompt() {
+        const ui = copy[language()];
+        try {
+          if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") throw new Error("Clipboard API unavailable");
+          await navigator.clipboard.writeText(continuationPrompt);
+          showStatus(ui.copied);
+        } catch (_) {
+          showStatus(ui.copyFailed);
+        }
+      }
+
+      function armRecovery() {
+        if (recoveryTimer) clearTimeout(recoveryTimer);
+        recoveryTimer = setTimeout(showRecovery, HANDOFF_GRACE_MS);
+      }
+
+      function showRecovery() {
+        if (!continuationPrompt || document.getElementById("recovery")) return;
+        const ui = copy[language()];
+        const status = document.getElementById("status");
+        if (!status) return;
+        const recovery = document.createElement("div");
+        recovery.id = "recovery";
+        recovery.className = "recovery";
+        recovery.textContent = ui.handoffSlow;
+        const actions = document.createElement("div");
+        actions.className = "recovery-actions";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = ui.retry;
+        retry.addEventListener("click", async () => {
+          retry.disabled = true;
+          try {
+            await sendFollowUp(continuationPrompt);
+            showStatus(ui.selected);
+            armRecovery();
+          } catch (error) {
+            retry.disabled = false;
+            showStatus(String(error && error.message ? error.message : error));
+          }
+        });
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.textContent = ui.copy;
+        copyButton.addEventListener("click", copyContinuationPrompt);
+        actions.append(retry, copyButton);
+        recovery.append(actions);
+        status.insertAdjacentElement("afterend", recovery);
+      }
+
+      function buildContinuationPrompt(choice, thoughts) {
+        const id = decision.payload.sentenceId;
+        const token = decision.decisionId;
+        if (choice === "MORE") {
+          return language() === "zh"
+            ? "[paper-review continuation: " + token + "] 作者已经写完对 " + id + " 的更多想法：" + thoughts + "。请把它当作当前句的修改方向，重新生成候选并再次调用 paper_review_render_decision；不要跳到下一句。若该决策已处理，不要重复写入。"
+            : "[paper-review continuation: " + token + "] The author has finished sharing more thoughts for " + id + ": " + thoughts + ". Treat this as direction for the current sentence, regenerate its candidates, and call paper_review_render_decision again; do not advance to the next sentence. If this decision was already processed, do not apply it twice.";
+        }
+        return language() === "zh"
+          ? "[paper-review continuation: " + token + "] 作者已在弹窗中选择 " + id + " 的 " + choice + "。请立即应用并记录该选择，然后直接为下一句调用 paper_review_render_decision；不要在聊天中再次要求确认。若该决策已处理，不要重复写入。"
+          : "[paper-review continuation: " + token + "] The author selected " + choice + " for " + id + " in the popup. Apply and log it immediately, then call paper_review_render_decision for the next sentence directly; do not ask for another confirmation in chat. If this decision was already processed, do not apply it twice.";
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function renderDiff(parts) {
+        return parts
+          .map((part) => {
+            const text = escapeHtml(part.text);
+            if (part.kind === "add") return "<ins>" + text + "</ins>";
+            if (part.kind === "remove") return "<del>" + text + "</del>";
+            return text;
+          })
+          .join("");
+      }
+
+      function card(option, recommended) {
+        const ui = copy[language()];
+        const level = option.level ? " · " + escapeHtml(option.level) : "";
+        const note = option.changeNote ? '<div class="change-note">' + escapeHtml(option.changeNote) + "</div>" : "";
+        const comment = option.comment ? '<div class="option-comment">' + escapeHtml(option.comment) + "</div>" : "";
+        const alert = option.alert ? '<div class="alert">⚠ ' + escapeHtml(option.alert) + "</div>" : "";
+        return (
+          '<button class="card" type="button" data-choice="' + option.key + '">' +
+            '<span class="card-top">' +
+              '<span class="letter">' + option.key + "</span>" +
+              '<span class="choice-title">' + escapeHtml(option.label) + level + "</span>" +
+              (recommended ? '<span class="recommended">' + (language() === "zh" ? "推荐" : "recommended") + "</span>" : "") +
+            "</span>" +
+            '<span class="diff">' + renderDiff(option.diff) + "</span>" +
+            note + comment + alert +
+          "</button>"
+        );
+      }
+
+      function keepCard(isRecommended) {
+        const ui = copy[language()];
+        return (
+          '<button class="card" type="button" data-choice="K">' +
+            '<span class="card-top">' +
+              '<span class="letter">K</span>' +
+              '<span class="choice-title">' + ui.keep + "</span>" +
+              (isRecommended ? '<span class="recommended">' + (language() === "zh" ? "推荐" : "recommended") + "</span>" : "") +
+            "</span>" +
+            '<span class="diff">' + escapeHtml(decision.payload.keepOriginal.text) + "</span>" +
+          "</button>"
+        );
+      }
+
+      function render(snapshot) {
+        clearRecovery();
+        decision = snapshot;
+        if (!decision || !decision.payload) {
+          app.innerHTML = '<div class="status">No decision data was received.</div>';
+          return;
+        }
+        const ui = copy[language()];
+        const payload = decision.payload;
+        const recommendation = payload.recommendation;
+        const recommendationHtml = recommendation && ((recommendation.reasons && recommendation.reasons.length) || (recommendation.alternatives && recommendation.alternatives.length))
+          ? (
+              '<section class="recommendation">' +
+                '<div class="recommendation-title">💡 ' + ui.recommendation + " · " + recommendation.option + "</div>" +
+                (recommendation.reasons && recommendation.reasons.length ? "<ul>" + recommendation.reasons.map((item) => "<li>" + escapeHtml(item) + "</li>").join("") + "</ul>" : "") +
+                (recommendation.alternatives && recommendation.alternatives.length ? "<ul>" + recommendation.alternatives.map((item) => "<li>" + escapeHtml(item.option + "： " + item.note) + "</li>").join("") + "</ul>" : "") +
+              "</section>"
+            )
+          : "";
+        app.innerHTML =
+          '<header class="header">' +
+            "<div><div class=\"eyebrow\">" + (payload.section ? escapeHtml(payload.section) + " · " : "") + escapeHtml(payload.sentenceId) + "</div>" +
+            "<h1>" + ui.title + "</h1></div>" +
+            '<div class="progress">' + escapeHtml(payload.sentenceId) + " / " + payload.totalSentences + "</div>" +
+          "</header>" +
+          '<section class="context">' +
+            '<div class="eyebrow">' + ui.context + "</div>" +
+            (payload.context.previous ? "<p><strong>" + ui.previous + "：</strong>" + escapeHtml(payload.context.previous) + "</p>" : "") +
+            '<p class="current"><strong>' + escapeHtml(payload.context.current) + "</strong></p>" +
+            (payload.context.next ? "<p><strong>" + ui.next + "：</strong>" + escapeHtml(payload.context.next) + "</p>" : "") +
+            (payload.editorialComment ? '<div class="note">' + escapeHtml(payload.editorialComment) + "</div>" : "") +
+          "</section>" +
+          '<section class="choices">' +
+            payload.options.map((option) => card(option, recommendation && recommendation.option === option.key)).join("") +
+            keepCard(recommendation && recommendation.option === "K") +
+          "</section>" +
+          recommendationHtml +
+          '<section class="more">' +
+            '<div class="more-head"><div class="more-title">✎ ' + ui.more + '</div><div class="more-help">' + ui.moreHelp + "</div></div>" +
+            '<textarea id="thoughts" placeholder="' + escapeHtml(ui.morePlaceholder) + '"></textarea>' +
+            '<button id="confirm-more" class="confirm" type="button" disabled>' + ui.confirm + "</button>" +
+          "</section>" +
+          '<div id="status" class="status hidden" aria-live="polite"></div>';
+
+        app.querySelectorAll("[data-choice]").forEach((button) => {
+          button.addEventListener("click", () => choose(button.dataset.choice));
+        });
+        const thoughts = document.getElementById("thoughts");
+        const confirmMore = document.getElementById("confirm-more");
+        thoughts.addEventListener("input", () => {
+          confirmMore.disabled = !thoughts.value.trim() || submitting;
+        });
+        confirmMore.addEventListener("click", () => choose("MORE"));
+        maybeOpenModal();
+      }
+
+      function showStatus(message) {
+        const element = document.getElementById("status");
+        if (!element) return;
+        element.textContent = message;
+        element.classList.remove("hidden");
+      }
+
+      function persistForModal() {
+        if (window.openai && typeof window.openai.setWidgetState === "function" && decision) {
+          window.openai.setWidgetState({
+            modelContent: { decisionId: decision.decisionId, state: decision.state },
+            privateContent: { snapshot: decision },
+          });
+        }
+      }
+
+      function maybeOpenModal() {
+        if (!decision || !window.openai || typeof window.openai.requestModal !== "function") return;
+        const view = String(window.openai.view || "").toLowerCase();
+        if (view.includes("modal")) return;
+        const saved = window.openai.widgetState && window.openai.widgetState.privateContent;
+        if (saved && saved.modalFor === decision.decisionId) return;
+        persistForModal();
+        window.openai.setWidgetState({
+          modelContent: { decisionId: decision.decisionId, state: decision.state },
+          privateContent: { snapshot: decision, modalFor: decision.decisionId },
+        });
+        setTimeout(() => {
+          window.openai.requestModal({ template: TEMPLATE_URI }).catch(() => {});
+        }, 0);
+      }
+
+      async function choose(choice) {
+        if (!decision || submitting) return;
+        const ui = copy[language()];
+        const thoughts = document.getElementById("thoughts");
+        const text = thoughts ? thoughts.value.trim() : "";
+        if (choice === "MORE" && !text) return;
+        submitting = true;
+        app.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+        showStatus(ui.choosing);
+        try {
+          const result = await callTool("paper_review_record_choice", {
+            decisionId: decision.decisionId,
+            choice,
+            thoughts: choice === "MORE" ? text : undefined,
+          });
+          const snapshot = result && result.structuredContent ? result.structuredContent : result;
+          if (snapshot && snapshot.payload) decision = snapshot;
+          continuationPrompt = buildContinuationPrompt(choice, text);
+          await sendFollowUp(continuationPrompt);
+          showStatus(ui.selected);
+          // Keep the popup open until the next decision arrives. Closing it here
+          // hid failed handoffs and prevented the author from recovering.
+          armRecovery();
+        } catch (error) {
+          submitting = false;
+          app.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+          const confirmMore = document.getElementById("confirm-more");
+          if (confirmMore) confirmMore.disabled = !text;
+          showStatus(String(error && error.message ? error.message : error));
+        }
+      }
+
+      function restoreOrRenderInitial() {
+        const saved = window.openai && window.openai.widgetState && window.openai.widgetState.privateContent;
+        const output = window.openai && window.openai.toolOutput;
+        if (output && output.payload) {
+          currentDecisionId = output.decisionId;
+          render(output);
+        } else if (saved && saved.snapshot && saved.snapshot.payload) {
+          currentDecisionId = saved.snapshot.decisionId;
+          render(saved.snapshot);
+        } else {
+          app.innerHTML = '<div class="status">' + copy.zh.loading + "</div>";
+        }
+      }
+
+      window.addEventListener("message", (event) => {
+        if (event.source !== window.parent) return;
+        const message = event.data;
+        if (!message || message.jsonrpc !== "2.0") return;
+        if (message.id !== undefined && pendingRequests.has(message.id)) {
+          const pending = pendingRequests.get(message.id);
+          pendingRequests.delete(message.id);
+          if (message.error) pending.reject(message.error);
+          else pending.resolve(message.result);
+          return;
+        }
+        if (message.method === "ui/notifications/tool-result") {
+          const next = message.params && message.params.structuredContent;
+          if (next && next.payload && next.decisionId !== currentDecisionId) {
+            currentDecisionId = next.decisionId;
+            render(next);
+          }
+        }
+      }, { passive: true });
+
+      restoreOrRenderInitial();
+    </script>
+  </body>
+</html>

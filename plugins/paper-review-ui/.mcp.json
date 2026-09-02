@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "paper-review-ui": {
+      "command": "node",
+      "args": ["./server.mjs"]
+    }
+  }
+}

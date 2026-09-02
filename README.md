@@ -10,7 +10,7 @@ A **Codex skill** for interactive, sentence-by-sentence academic paper revision 
 
 ## 与 Claude Code 版的差异（Codex 适配点）
 
-1. **选择交互改为纯文本协议**。Codex 没有 Claude 的 AskUserQuestion 结构化选择框，逐句选择改为：正文展示原句 + A/B/C 三档完整句 diff + 一行改动说明，结尾附回复速查（见下），然后**强制停轮等待**——skill 里写死"给出选项即结束回合，绝不替作者选、绝不批量先改后问"，防止模型一口气干到底。
+1. **选择交互支持弹窗与文本兜底**。安装仓库附带的 Paper Revision Popup 后，逐句候选会在交互弹窗中呈现，选择会自动唤醒下一句；未安装时，自动回退为正文中的原句 + A/B/C 三档完整句 diff + 回复速查。两种模式都坚持“给出选项即结束回合，绝不替作者选、绝不批量先改后问”。
 2. **frontmatter 精简**：只保留 `name`/`description`（Codex 不认 Claude 的 `allowed-tools`/`argument-hint`/`$ARGUMENTS`）；论文路径从调用消息里取，没有就先问。
 3. **新增 `agents/openai.yaml`**：提供桌面端的显示名、简介和默认提示词。
 4. **diff 标记渲染自检**：首次展示选项时确认 ~~删除线~~/**加粗** 是否正常显示，不行就切换为 `[-删-]`/`{+增+}` 标记并记入 style-profile。
@@ -55,6 +55,19 @@ cp -R codex-hardworking-paper-writer ~/.codex/skills/hardworking-paper-writer
 
 支持 `.tex` / `.md` / `.txt`。运行时会在论文旁建立 `<paper-stem>-revision/` 工作区：`original/`（备份，永不修改）、`working/`（实际编辑的副本）、`revision-log.md`（逐句日志，支持断点续改）、`style-profile.md`（文风档案，越改越懂你）。
 
+## 可选：交互式修订弹窗
+
+仓库包含 `paper-review-ui` 插件。它在作者选定 A/B/C/K 后向当前任务提交续写请求；若桌面端未及时打开下一句，弹窗会保留选择并提供重试和复制续写指令的兜底操作。
+
+在仓库根目录执行：
+
+```bash
+codex plugin marketplace add "$(pwd)"
+codex plugin add paper-review-ui@codex-hardworking-paper-writer
+```
+
+重新打开一个 Codex 任务后，Hardworking Paper Writer 会在该插件可用时自动采用弹窗模式。
+
 ## 文件结构
 
 ```
@@ -63,4 +76,5 @@ agents/openai.yaml                  # Codex 桌面端元数据
 references/templates.md             # revision-log / style-profile 模板
 references/segmentation.md          # LaTeX/Markdown 分句规则
 references/preference-learning.md   # 如何从作者的选择中学习口味
+plugins/paper-review-ui/            # 可选的交互式修订弹窗插件
 ```
